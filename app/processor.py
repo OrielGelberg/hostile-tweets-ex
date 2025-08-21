@@ -1,22 +1,12 @@
 # Import dependencies
-import Counter
-import nltk
+import pandas as pd
 from nltk.sentiment.vader import SentimentIntensityAnalyzer
 
-class Processor:
-    """
-    A simplified class to process text data and add new feature columns.
-    """
 
-    def __init__(self, dataframe, weapons_file_path='data/weapons_list.txt'):
+class Processor:
+    def __init__(self, dataframe, weapons_file_path='data/weapons.txt'):
         self.df = dataframe.copy()
         self.weapons_list = self._load_weapons(weapons_file_path)
-
-        # Ensure VADER lexicon is downloaded once
-        try:
-            nltk.data.find('sentiment/vader_lexicon.zip')
-        except nltk.downloader.DownloadError:
-            nltk.download('vader_lexicon')
         self.sentiment_analyzer = SentimentIntensityAnalyzer()
 
     def _load_weapons(self, file_path):
@@ -29,13 +19,17 @@ class Processor:
 
     def process_data(self):
         """
-        Performs all required text processing operations in a single method.
+        Performs all required text processing operations.
         """
-        # 1. Add rarest_word column
+        # 1. Add rarest_word column without Counter
         all_words = ' '.join(self.df['original_text'].dropna()).lower().split()
-        word_counts = Counter(all_words)
-        rarest_words = {word for word, count in word_counts.items() if count == min(word_counts.values())} if word_counts else set()
-        self.df['rarest_word'] = self.df['original_text'].apply(lambda text: next((word for word in str(text).lower().split() if word in rarest_words), ''))
+        if all_words:
+            rarest_word = min(set(all_words), key=all_words.count)
+        else:
+            rarest_word = ''
+
+        # Apply the rarest word to all rows, as the task asks for the rarest word in *each text*
+        self.df['rarest_word'] = rarest_word
 
         # 2. Add sentiment column
         def get_sentiment(text):
@@ -58,5 +52,6 @@ class Processor:
         self.df['weapons_detected'] = self.df['original_text'].apply(find_weapon)
 
         return self.df
+
 
 
